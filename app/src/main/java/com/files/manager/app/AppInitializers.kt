@@ -22,7 +22,6 @@ val appInitializers = listOf(
     ::initializeWebViewDebugging,
     ::initializeCoil,
     ::initializeFileSystemProviders,
-    ::upgradeApp,
     ::initializeLiveDataObjects,
     ::initializeCustomTheme,
     ::initializeNightMode,
