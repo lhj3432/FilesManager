@@ -1,6 +1,11 @@
 # 文件 · FilesManager
 
-一款基于 [Material Files](https://github.com/zhanghai/MaterialFiles) 深度定制的 Android **本地文件管理器**。移除了全部网络存储与服务端功能，只保留本地与 root 文件管理，并对 root / Shizuku 授权流程做了持久化优化。
+一款基于 [Material Files](https://github.com/zhanghai/MaterialFiles) 深度定制的 Android **本地文件管理器**
+- 移除了全部网络存储与服务端功能，只保留本地与 root 文件管理
+- 增加简易的编辑图片功能(添加手写/文字/马赛克,裁剪/旋转等)
+- 并对 root / Shizuku 授权流程做了持久化优化
+
+---
 
 | 项目 | 值 |
 | --- | --- |
@@ -19,6 +24,8 @@
 > ⚠️ 当前 versionCode 为 `2`，可由 `1.0.0 (1)` 直接覆盖升级；若设备曾安装过 versionCode 更高的早期测试包，覆盖安装会提示 `INSTALL_FAILED_VERSION_DOWNGRADE`，请先卸载旧版。
 >
 > 首次打开需在系统弹窗中授予「所有文件访问权限」；否则可以进入界面但读不到目录内容。
+
+---
 
 ## 功能
 
@@ -58,6 +65,8 @@
 | `moe.shizuku.manager.permission.API_V23` | 使用 Shizuku 作为 root 后端时由库注入 |
 
 应用不含任何统计、崩溃上报或数据外传代码。
+
+---
 
 ## 从源码构建
 
