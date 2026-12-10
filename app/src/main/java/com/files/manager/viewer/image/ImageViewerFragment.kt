@@ -34,6 +34,7 @@ import com.files.manager.R
 import com.files.manager.databinding.ImageViewerFragmentBinding
 import com.files.manager.file.fileProviderUri
 import com.files.manager.provider.common.delete
+import com.files.manager.provider.common.exists
 import com.files.manager.provider.common.newInputStream
 import com.files.manager.provider.common.newOutputStream
 import com.files.manager.ui.DepthPageTransformer
@@ -67,7 +68,7 @@ class ImageViewerFragment : Fragment(), ConfirmDeleteDialogFragment.Listener {
 
     private lateinit var adapter: ImageViewerAdapter
 
-    private var editTargetPath: Path? = null
+    private var editOriginalPath: Path? = null
 
     private var editSourceFile: File? = null
 
@@ -75,10 +76,10 @@ class ImageViewerFragment : Fragment(), ConfirmDeleteDialogFragment.Listener {
 
     private val editImageLauncher =
         registerForActivityResult(ActivityResultContracts.StartActivityForResult()) { result ->
-            val targetPath = editTargetPath ?: return@registerForActivityResult
+            val originalPath = editOriginalPath ?: return@registerForActivityResult
             val sourceFile = editSourceFile
             val resultFile = editResultFile ?: return@registerForActivityResult
-            editTargetPath = null
+            editOriginalPath = null
             editSourceFile = null
             editResultFile = null
             if (result.resultCode != Activity.RESULT_OK || !resultFile.isFile
@@ -89,31 +90,28 @@ class ImageViewerFragment : Fragment(), ConfirmDeleteDialogFragment.Listener {
                 return@registerForActivityResult
             }
             viewLifecycleOwner.lifecycleScope.launch {
+                var savedPath: Path? = null
                 try {
-                    // Read the edited image before opening the target for writing, so that a
-                    // decode failure cannot truncate the original file.
+                    // Read the edited image before opening the destination for writing.
                     val bytes = withContext(Dispatchers.IO) { resultFile.readBytes() }
-                    withContext(Dispatchers.IO) {
-                        targetPath.newOutputStream().use { it.write(bytes) }
+                    savedPath = withContext(Dispatchers.IO) {
+                        val target = editedCopyPath(originalPath)
+                        target.newOutputStream().use { it.write(bytes) }
+                        target
                     }
-                    if (::adapter.isInitialized) {
-                        adapter.replace(paths)
+                    savedPath?.let { saved ->
+                        showToast(
+                            getString(R.string.image_edit_save_as_success, saved.fileName)
+                        )
                     }
-                    showToast(R.string.image_edit_save_success)
                 } catch (e: Exception) {
                     e.printStackTrace()
-                    // Best effort restore from the copy taken before editing.
-                    if (sourceFile != null) {
+                    // Remove a partially written copy; the original image is never modified.
+                    savedPath?.let { path ->
                         try {
-                            withContext(Dispatchers.IO) {
-                                sourceFile.inputStream().use { input ->
-                                    targetPath.newOutputStream().use { output ->
-                                        input.copyTo(output)
-                                    }
-                                }
-                            }
-                        } catch (restoreError: Exception) {
-                            restoreError.printStackTrace()
+                            withContext(Dispatchers.IO) { path.delete() }
+                        } catch (deleteError: Exception) {
+                            deleteError.printStackTrace()
                         }
                     }
                     showToast(e.toString())
@@ -227,6 +225,25 @@ class ImageViewerFragment : Fragment(), ConfirmDeleteDialogFragment.Listener {
             else -> super.onOptionsItemSelected(item)
         }
 
+    private fun editedCopyPath(original: Path): Path {
+        val fileName = original.fileName.toString()
+        val dotIndex = fileName.lastIndexOf('.')
+        val baseName = if (dotIndex > 0) fileName.substring(0, dotIndex) else fileName
+        val extension = if (dotIndex > 0) fileName.substring(dotIndex) else ""
+        val parent = original.parent
+            ?: throw IOException("Cannot determine the directory of $original")
+        var target = parent.resolve("$baseName-fix$extension")
+        var index = 1
+        while (target.exists()) {
+            if (index > 999) {
+                throw IOException("Too many edited copies for $fileName")
+            }
+            target = parent.resolve("$baseName-fix-$index$extension")
+            index++
+        }
+        return target
+    }
+
     private fun editImage() {
         val path = currentPath
         val extension = path.fileName.toString().substringAfterLast('.', "").lowercase()
@@ -251,7 +268,7 @@ class ImageViewerFragment : Fragment(), ConfirmDeleteDialogFragment.Listener {
                 showToast(e.toString())
                 return@launch
             }
-            editTargetPath = path
+            editOriginalPath = path
             editSourceFile = sourceFile
             editResultFile = resultFile
             val intent = Intent(appContext, IMGEditActivity::class.java)
@@ -261,7 +278,7 @@ class ImageViewerFragment : Fragment(), ConfirmDeleteDialogFragment.Listener {
                 editImageLauncher.launch(intent)
             } catch (e: Exception) {
                 e.printStackTrace()
-                editTargetPath = null
+                editOriginalPath = null
                 editSourceFile = null
                 editResultFile = null
                 sourceFile.delete()

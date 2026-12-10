@@ -18,7 +18,7 @@
     <string name="edit">編輯</string>
     <string name="image_edit_unsupported_format">此圖片格式暫不支援編輯</string>
     <string name="image_edit_open_failed">無法開啟此圖片進行編輯</string>
-    <string name="image_edit_save_success">圖片已儲存</string>
+    <string name="image_edit_save_as_success">已另存為 %1$s</string>
     <string name="empty">空</string>
     <string name="empty_placeholder">（空）</string>
     <string name="error">錯誤</string>

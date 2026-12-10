@@ -18,7 +18,7 @@
     <string name="edit">Edit</string>
     <string name="image_edit_unsupported_format">Unsupported image format for editing</string>
     <string name="image_edit_open_failed">Unable to open this image for editing</string>
-    <string name="image_edit_save_success">Image saved</string>
+    <string name="image_edit_save_as_success">Saved as %1$s</string>
     <string name="empty">Empty</string>
     <string name="empty_placeholder">(Empty)</string>
     <string name="error">Error</string>
