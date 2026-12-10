@@ -26,8 +26,12 @@ object CustomThemeHelper {
     fun initialize(application: Application) {
         application.registerActivityLifecycleCallbacks(object : SimpleActivityLifecycleCallbacks {
             override fun onActivityCreated(activity: Activity, savedInstanceState: Bundle?) {
-                check(activityBaseThemes.containsKey(activity)) {
-                    "Activity must extend AppActivity: $activity"
+                // Only AppCompat activities are themed by this helper. Third-party activities
+                // (e.g. the built-in image editor) keep the theme declared in the manifest.
+                if (activity is AppCompatActivity) {
+                    check(activityBaseThemes.containsKey(activity)) {
+                        "Activity must extend AppActivity: $activity"
+                    }
                 }
             }
 

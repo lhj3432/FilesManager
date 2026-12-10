@@ -208,6 +208,12 @@ class ImageViewerFragment : Fragment(), ConfirmDeleteDialogFragment.Listener {
         super.onCreateOptionsMenu(menu, inflater)
 
         inflater.inflate(R.menu.image_viewer, menu)
+        // Handle the edit action directly so that it cannot be consumed by another menu
+        // dispatcher (which would fall through to the file list instead of the editor).
+        menu.findItem(R.id.action_edit_image)?.setOnMenuItemClickListener {
+            editImage()
+            true
+        }
     }
 
     override fun onOptionsItemSelected(item: MenuItem): Boolean =
@@ -257,7 +263,17 @@ class ImageViewerFragment : Fragment(), ConfirmDeleteDialogFragment.Listener {
             val intent = Intent(appContext, IMGEditActivity::class.java)
                 .putExtra(IMGEditActivity.EXTRA_IMAGE_PATH, sourceFile.absolutePath)
                 .putExtra(IMGEditActivity.EXTRA_IMAGE_SAVE_PATH, resultFile.absolutePath)
-            editImageLauncher.launch(intent)
+            try {
+                editImageLauncher.launch(intent)
+            } catch (e: Exception) {
+                e.printStackTrace()
+                editTargetPath = null
+                editSourceFile = null
+                editResultFile = null
+                sourceFile.delete()
+                resultFile.delete()
+                showToast(e.toString())
+            }
         }
     }
 

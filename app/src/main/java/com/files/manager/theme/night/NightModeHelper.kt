@@ -27,11 +27,18 @@ object NightModeHelper {
     fun initialize(application: Application) {
         application.registerActivityLifecycleCallbacks(object : SimpleActivityLifecycleCallbacks {
                 override fun onActivityCreated(activity: Activity, savedInstanceState: Bundle?) {
+                    // Third-party activities such as the built-in image editor extend plain
+                    // android.app.Activity and don't participate in AppCompat night mode.
+                    if (activity !is AppCompatActivity) {
+                        return
+                    }
                     check(activity in activities) { "Activity must extend AppActivity: $activity" }
                 }
 
                 override fun onActivityDestroyed(activity: Activity) {
-                    activities -= activity as AppCompatActivity
+                    if (activity is AppCompatActivity) {
+                        activities -= activity
+                    }
                 }
             })
     }

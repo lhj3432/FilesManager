@@ -47,6 +47,7 @@
 - 应用名改为「文件」，包名改为 `com.files.manager`，源码目录、AIDL 包名、Manifest 组件与所有界面 id 同步；「在 GitHub 上查看」指向本仓库。
 - 版本号设为 `1.0.0 (1)`。
 - 内置图片编辑器：移植 [Imaging](https://github.com/minetsh/Imaging) 的编辑核心（不含相册选图器 / Fresco），接入图片查看器；解码上限提升至 4096 px、按扩展名保持 PNG / WebP / JPEG 格式，编辑结果写回原路径，写回失败时用编辑前副本自动恢复。
+- 修复图片编辑器启动即崩溃（表现为跳回文件列表）：应用全局 Activity 生命周期校验原本要求所有 Activity 继承 `AppActivity`，已对第三方普通 Activity 放行；编辑菜单改为显式点击处理，并对启动异常做兜底提示。
 
 ## 权限说明
 
