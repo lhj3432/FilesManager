@@ -11,10 +11,9 @@
 
     <item
         android:id="@+id/action_edit_image"
-        android:icon="@drawable/edit_icon"
         android:orderInCategory="90"
         android:title="@string/edit"
-        app:showAsAction="ifRoom" />
+        app:showAsAction="never" />
 
     <item
         android:id="@+id/action_delete"

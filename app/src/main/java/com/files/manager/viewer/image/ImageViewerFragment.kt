@@ -208,12 +208,6 @@ class ImageViewerFragment : Fragment(), ConfirmDeleteDialogFragment.Listener {
         super.onCreateOptionsMenu(menu, inflater)
 
         inflater.inflate(R.menu.image_viewer, menu)
-        // Handle the edit action directly so that it cannot be consumed by another menu
-        // dispatcher (which would fall through to the file list instead of the editor).
-        menu.findItem(R.id.action_edit_image)?.setOnMenuItemClickListener {
-            editImage()
-            true
-        }
     }
 
     override fun onOptionsItemSelected(item: MenuItem): Boolean =
