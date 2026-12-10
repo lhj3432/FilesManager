@@ -5,6 +5,7 @@
 
 package com.files.manager.viewer.image
 
+import android.app.Activity
 import android.content.Intent
 import android.graphics.Color
 import android.os.Bundle
@@ -14,19 +15,27 @@ import android.view.MenuInflater
 import android.view.MenuItem
 import android.view.View
 import android.view.ViewGroup
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.appcompat.app.AppCompatActivity
 import androidx.core.view.doOnPreDraw
 import androidx.fragment.app.Fragment
 import androidx.interpolator.view.animation.FastOutSlowInInterpolator
+import androidx.lifecycle.lifecycleScope
 import androidx.viewpager2.widget.ViewPager2
 import dev.chrisbanes.insetter.applySystemWindowInsetsToPadding
 import java8.nio.file.Path
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import kotlinx.parcelize.Parcelize
 import kotlinx.parcelize.WriteWith
+import me.minetsh.imaging.IMGEditActivity
 import com.files.manager.R
 import com.files.manager.databinding.ImageViewerFragmentBinding
 import com.files.manager.file.fileProviderUri
 import com.files.manager.provider.common.delete
+import com.files.manager.provider.common.newInputStream
+import com.files.manager.provider.common.newOutputStream
 import com.files.manager.ui.DepthPageTransformer
 import com.files.manager.util.ParcelableArgs
 import com.files.manager.util.ParcelableListParceler
@@ -43,6 +52,7 @@ import com.files.manager.util.showToast
 import com.files.manager.util.startActivitySafe
 import com.files.manager.util.withChooser
 import me.zhanghai.android.systemuihelper.SystemUiHelper
+import java.io.File
 import java.io.IOException
 
 class ImageViewerFragment : Fragment(), ConfirmDeleteDialogFragment.Listener {
@@ -56,6 +66,63 @@ class ImageViewerFragment : Fragment(), ConfirmDeleteDialogFragment.Listener {
     private lateinit var systemUiHelper: SystemUiHelper
 
     private lateinit var adapter: ImageViewerAdapter
+
+    private var editTargetPath: Path? = null
+
+    private var editSourceFile: File? = null
+
+    private var editResultFile: File? = null
+
+    private val editImageLauncher =
+        registerForActivityResult(ActivityResultContracts.StartActivityForResult()) { result ->
+            val targetPath = editTargetPath ?: return@registerForActivityResult
+            val sourceFile = editSourceFile
+            val resultFile = editResultFile ?: return@registerForActivityResult
+            editTargetPath = null
+            editSourceFile = null
+            editResultFile = null
+            if (result.resultCode != Activity.RESULT_OK || !resultFile.isFile
+                || resultFile.length() == 0L
+            ) {
+                sourceFile?.delete()
+                resultFile.delete()
+                return@registerForActivityResult
+            }
+            viewLifecycleOwner.lifecycleScope.launch {
+                try {
+                    // Read the edited image before opening the target for writing, so that a
+                    // decode failure cannot truncate the original file.
+                    val bytes = withContext(Dispatchers.IO) { resultFile.readBytes() }
+                    withContext(Dispatchers.IO) {
+                        targetPath.newOutputStream().use { it.write(bytes) }
+                    }
+                    if (::adapter.isInitialized) {
+                        adapter.replace(paths)
+                    }
+                    showToast(R.string.image_edit_save_success)
+                } catch (e: Exception) {
+                    e.printStackTrace()
+                    // Best effort restore from the copy taken before editing.
+                    if (sourceFile != null) {
+                        try {
+                            withContext(Dispatchers.IO) {
+                                sourceFile.inputStream().use { input ->
+                                    targetPath.newOutputStream().use { output ->
+                                        input.copyTo(output)
+                                    }
+                                }
+                            }
+                        } catch (restoreError: Exception) {
+                            restoreError.printStackTrace()
+                        }
+                    }
+                    showToast(e.toString())
+                } finally {
+                    sourceFile?.delete()
+                    resultFile.delete()
+                }
+            }
+        }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -145,6 +212,10 @@ class ImageViewerFragment : Fragment(), ConfirmDeleteDialogFragment.Listener {
 
     override fun onOptionsItemSelected(item: MenuItem): Boolean =
         when (item.itemId) {
+            R.id.action_edit_image -> {
+                editImage()
+                true
+            }
             R.id.action_delete -> {
                 confirmDelete()
                 true
@@ -155,6 +226,40 @@ class ImageViewerFragment : Fragment(), ConfirmDeleteDialogFragment.Listener {
             }
             else -> super.onOptionsItemSelected(item)
         }
+
+    private fun editImage() {
+        val path = currentPath
+        val extension = path.fileName.toString().substringAfterLast('.', "").lowercase()
+        if (extension !in EDITABLE_IMAGE_EXTENSIONS) {
+            showToast(R.string.image_edit_unsupported_format)
+            return
+        }
+        viewLifecycleOwner.lifecycleScope.launch {
+            val appContext = context ?: return@launch
+            val timestamp = System.currentTimeMillis()
+            val sourceFile = File(appContext.cacheDir, "image_edit_source_$timestamp.$extension")
+            val resultFile = File(appContext.cacheDir, "image_edit_result_$timestamp.$extension")
+            try {
+                withContext(Dispatchers.IO) {
+                    path.newInputStream().use { input ->
+                        sourceFile.outputStream().use { output -> input.copyTo(output) }
+                    }
+                }
+            } catch (e: Exception) {
+                e.printStackTrace()
+                sourceFile.delete()
+                showToast(e.toString())
+                return@launch
+            }
+            editTargetPath = path
+            editSourceFile = sourceFile
+            editResultFile = resultFile
+            val intent = Intent(appContext, IMGEditActivity::class.java)
+                .putExtra(IMGEditActivity.EXTRA_IMAGE_PATH, sourceFile.absolutePath)
+                .putExtra(IMGEditActivity.EXTRA_IMAGE_SAVE_PATH, resultFile.absolutePath)
+            editImageLauncher.launch(intent)
+        }
+    }
 
     private fun confirmDelete() {
         ConfirmDeleteDialogFragment.show(currentPath, this)
@@ -214,4 +319,9 @@ class ImageViewerFragment : Fragment(), ConfirmDeleteDialogFragment.Listener {
 
     @Parcelize
     private class State(val paths: @WriteWith<ParcelableListParceler> List<Path>) : ParcelableState
+
+    companion object {
+        // BitmapFactory based editor: animated / vector formats are not supported.
+        private val EDITABLE_IMAGE_EXTENSIONS = setOf("jpg", "jpeg", "png", "webp")
+    }
 }

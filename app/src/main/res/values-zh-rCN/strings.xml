@@ -16,6 +16,9 @@
     <string name="delete">删除</string>
     <string name="discard">舍弃</string>
     <string name="edit">编辑</string>
+    <string name="image_edit_unsupported_format">该图片格式暂不支持编辑</string>
+    <string name="image_edit_open_failed">无法打开该图片进行编辑</string>
+    <string name="image_edit_save_success">图片已保存</string>
     <string name="empty">空</string>
     <string name="empty_placeholder">（空）</string>
     <string name="error">错误</string>

@@ -25,6 +25,7 @@
 - **本地文件管理**：面包屑导航、多选、复制 / 移动 / 删除 / 重命名、新建文件与文件夹、搜索、排序、书签、压缩与解压、文件属性（实际路径、符号链接、权限与 SELinux 上下文）。
 - **Root 访问**：`Shizuku 13.1.5 → libsu (su)` 两级后端，可在设置中切换 root 访问策略（普通访问 / 自动 / 仅 root）。
 - **授权状态记忆**：授权成功后持久化记住所用后端；冷启动走「信任路径」直接建立连接，不再重复弹出授权框。当权限被撤销、Shizuku 停服、`su` 失效或绑定失败时，自动清除记忆并回退到完整流程重新检测与申请，成功后重新记忆。
+- **图片编辑**：在图片查看器工具栏点击「编辑」，可对 JPG / PNG / WebP 图片进行涂鸦、文字、马赛克、裁剪与旋转，完成后直接写回原文件（经应用自身的文件写入通道，root / Shizuku 后端同样可用）。
 - **外观**：夜间模式（含纯黑模式）。
 - **底层实现**：基于 Linux 系统调用（JNI）而非解析 `ls` 输出，支持符号链接、文件权限与 SELinux 上下文。
 - **隐私**：不联网、不含任何统计或崩溃上报 SDK、不收集数据。
@@ -45,6 +46,7 @@
 - 补齐并强化存储权限检查（`MANAGE_EXTERNAL_STORAGE` 与 `READ/WRITE_EXTERNAL_STORAGE`）。
 - 应用名改为「文件」，包名改为 `com.files.manager`，源码目录、AIDL 包名、Manifest 组件与所有界面 id 同步；「在 GitHub 上查看」指向本仓库。
 - 版本号设为 `1.0.0 (1)`。
+- 内置图片编辑器：移植 [Imaging](https://github.com/minetsh/Imaging) 的编辑核心（不含相册选图器 / Fresco），接入图片查看器；解码上限提升至 4096 px、按扩展名保持 PNG / WebP / JPEG 格式，编辑结果写回原路径，写回失败时用编辑前副本自动恢复。
 
 ## 权限说明
 
@@ -85,5 +87,8 @@ cp signing.properties.example signing.properties
 
 本项目基于 [Material Files](https://github.com/zhanghai/MaterialFiles)（Copyright © Hai Zhang，GPL-3.0）修改，依照 GPL-3.0 继续开源，许可证原文见 [LICENSE](LICENSE)。
 
+图片编辑功能参考 [Imaging](https://github.com/minetsh/Imaging)（Copyright © felix / minetsh）的编辑器核心，已去掉其相册选图器与 Fresco 依赖。**注意：该上游仓库未声明开源许可证**，如需对外分发本 APK，请先取得原作者授权或按 GPL-3.0 兼容方式重写该部分。
+
 - 上游：https://github.com/zhanghai/MaterialFiles
+- 图片编辑参考：https://github.com/minetsh/Imaging
 - 本仓库：https://github.com/lhj3432/FilesManager

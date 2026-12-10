@@ -43,3 +43,6 @@
 -keep class com.files.manager.provider.linux.syscall.** { *; }
 -keep class com.files.manager.provider.common.ByteString { *; }
 -keep class com.files.manager.provider.content.** { *; }
+
+# Imaging 图片编辑：布局中的自定义 View、android:onClick 反射调用与样式属性需保留
+-keep class me.minetsh.imaging.** { *; }

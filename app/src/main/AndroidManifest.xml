@@ -262,6 +262,13 @@
             android:theme="@style/Theme.MaterialFiles.Translucent" />
 
         <activity
+            android:name="me.minetsh.imaging.IMGEditActivity"
+            android:configChanges="orientation|screenSize|screenLayout|smallestScreenSize|keyboardHidden"
+            android:exported="false"
+            android:label="@string/edit"
+            android:theme="@style/ImageEditTheme" />
+
+        <activity
             android:name="com.files.manager.viewer.saveas.SaveAsActivity"
             android:autoRemoveFromRecents="true"
             android:exported="true"
