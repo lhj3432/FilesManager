@@ -2,7 +2,7 @@
 
 一款基于 [Material Files](https://github.com/zhanghai/MaterialFiles) 深度定制的 Android **本地文件管理器**
 - 移除了全部网络存储与服务端功能，只保留本地与 root 文件管理
-- 增加简易的编辑图片功能(添加手写/文字/马赛克,裁剪/旋转等)
+- 增加简易的编辑图片功能(涂鸦、文字、马赛克、裁剪、旋转、缩放与撤销等)
 - 并对 root / Shizuku 授权流程做了持久化优化
 
 ---
