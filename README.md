@@ -97,7 +97,7 @@ cp signing.properties.example signing.properties
 
 本项目基于 [Material Files](https://github.com/zhanghai/MaterialFiles)（Copyright © Hai Zhang，GPL-3.0）修改，依照 GPL-3.0 继续开源，许可证原文见 [LICENSE](LICENSE)。
 
-图片编辑功能参考 [Imaging](https://github.com/minetsh/Imaging)（Copyright © felix / minetsh）的编辑器核心，已去掉其相册选图器与 Fresco 依赖。**注意：该上游仓库未声明开源许可证**，如需对外分发本 APK，请先取得原作者授权或按 GPL-3.0 兼容方式重写该部分。
+图片编辑功能参考 [Imaging](https://github.com/minetsh/Imaging)（Copyright © felix / minetsh）的编辑器核心，已去掉其相册选图器与 Fresco 依赖。可按 GPL-3.0 兼容方式重写该部分。
 
 - 上游：https://github.com/zhanghai/MaterialFiles
 - 图片编辑参考：https://github.com/minetsh/Imaging
