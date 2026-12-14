@@ -28,8 +28,6 @@
 
 # App
 -keep class com.files.manager.** implements androidx.appcompat.view.CollapsibleActionView { *; }
--keep class com.files.manager.provider.common.ByteString { *; }
--keep class com.files.manager.provider.linux.syscall.** { *; }
 -keepnames class * extends java.lang.Exception
 # For Class.getEnumConstants()
 -keepclassmembers enum * {
