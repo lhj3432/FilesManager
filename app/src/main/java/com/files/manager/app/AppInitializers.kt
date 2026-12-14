@@ -16,8 +16,10 @@ import com.files.manager.settings.Settings
 import com.files.manager.storage.StorageVolumeListLiveData
 import com.files.manager.theme.custom.CustomThemeHelper
 import com.files.manager.theme.night.NightModeHelper
+import com.files.manager.viewer.image.ImageEditTempFiles
 
 val appInitializers = listOf(
+    ::cleanupImageEditTempFiles,
     ::disableHiddenApiChecks,
     ::initializeWebViewDebugging,
     ::initializeCoil,
@@ -27,6 +29,10 @@ val appInitializers = listOf(
     ::initializeNightMode,
     ::createNotificationChannels
 )
+
+private fun cleanupImageEditTempFiles() {
+    ImageEditTempFiles.cleanUp(application.cacheDir)
+}
 
 private fun disableHiddenApiChecks() {
     HiddenApi.disableHiddenApiChecks()

@@ -253,9 +253,8 @@ class ImageViewerFragment : Fragment(), ConfirmDeleteDialogFragment.Listener {
         }
         viewLifecycleOwner.lifecycleScope.launch {
             val appContext = context ?: return@launch
-            val timestamp = System.currentTimeMillis()
-            val sourceFile = File(appContext.cacheDir, "image_edit_source_$timestamp.$extension")
-            val resultFile = File(appContext.cacheDir, "image_edit_result_$timestamp.$extension")
+            val sourceFile = ImageEditTempFiles.createSource(appContext.cacheDir, extension)
+            val resultFile = ImageEditTempFiles.createResult(appContext.cacheDir, extension)
             try {
                 withContext(Dispatchers.IO) {
                     path.newInputStream().use { input ->
