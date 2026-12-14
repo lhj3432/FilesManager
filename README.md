@@ -11,7 +11,7 @@
 | --- | --- |
 | 应用名 | 文件 |
 | 包名 | `com.files.manager` |
-| 版本 | `1.0.1`（versionCode `2`） |
+| 版本 | `1.0.2`（versionCode `3`） |
 | 最低系统 | Android 6.0（API 23） |
 | 编译 / 目标 SDK | 37 |
 | 支持 ABI | `arm64-v8a` |
@@ -21,7 +21,7 @@
 
 前往 [Releases](https://github.com/lhj3432/FilesManager/releases) 下载最新版 APK。
 
-> ⚠️ 当前 versionCode 为 `2`，可由 `1.0.0 (1)` 直接覆盖升级；若设备曾安装过 versionCode 更高的早期测试包，覆盖安装会提示 `INSTALL_FAILED_VERSION_DOWNGRADE`，请先卸载旧版。
+> ⚠️ 当前 versionCode 为 `3`，可由 `1.0.0 (1)` / `1.0.1 (2)` 直接覆盖升级；若设备曾安装过 versionCode 更高的早期测试包，覆盖安装会提示 `INSTALL_FAILED_VERSION_DOWNGRADE`，请先卸载旧版。
 >
 > 首次打开需在系统弹窗中授予「所有文件访问权限」；否则可以进入界面但读不到目录内容。
 
@@ -52,9 +52,12 @@
 - 修复改包名后 `jni/syscall.c` 中残留旧包名 JNI 类路径与静态注册函数名导致的**启动闪退**；同步 `proguard-rules.pro` 的防混淆规则；为应用初始化器加入逐项异常隔离。
 - 补齐并强化存储权限检查（`MANAGE_EXTERNAL_STORAGE` 与 `READ/WRITE_EXTERNAL_STORAGE`）。
 - 应用名改为「文件」，包名改为 `com.files.manager`，源码目录、AIDL 包名、Manifest 组件与所有界面 id 同步；「在 GitHub 上查看」指向本仓库。
-- 版本号设为 `1.0.1 (2)`。
+- 版本号设为 `1.0.2 (3)`。
 - 内置图片编辑器：移植 [Imaging](https://github.com/minetsh/Imaging) 的编辑核心（不含相册选图器 / Fresco），入口放在图片查看器右上角菜单；解码上限提升至 4096 px、按扩展名保持 PNG / WebP / JPEG 格式；编辑结果另存到原图片目录，文件名为 `原文件名-fix`、扩展名与原图一致，不覆盖原图，同名时自动追加 `-1` / `-2` 序号，写入失败会清理半成品文件。
 - 修复图片编辑器启动即崩溃（表现为跳回文件列表）：应用全局 Activity 生命周期校验原本要求所有 Activity 继承 `AppActivity`，已对第三方普通 Activity 放行；并对启动异常做兜底提示。
+- 精简本地化资源，仅保留默认语言与简体 / 繁体中文，安装包体积显著减小。
+- 图片编辑临时文件改用 `File.createTempFile` 生成，避免同毫秒命名冲突；应用启动时自动清理上次进程被杀遗留的 `image_edit_*` 临时文件。
+- 低风险清理：移除无引用字符串 / drawable / color 资源、FTP 残留 prefs、冗余依赖声明与 proguard 重复规则，删除不参与构建的 `art` / `mime` / `utils` 辅助素材目录。
 
 ## 权限说明
 
