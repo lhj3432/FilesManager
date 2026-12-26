@@ -7,23 +7,9 @@
 
 ---
 
-| 项目 | 值 |
-| --- | --- |
-| 应用名 | 文件 |
-| 包名 | `com.files.manager` |
-| 版本 | `1.0.4`（versionCode `5`） |
-| 最低系统 | Android 6.0（API 23） |
-| 编译 / 目标 SDK | 37 |
-| 支持 ABI | `arm64-v8a` |
-| 开源许可 | GPL-3.0（见 [LICENSE](LICENSE)） |
-
 ## 下载与安装
 
-前往 [Releases](https://github.com/lhj3432/FilesManager/releases) 下载最新版 APK。
-
-> ⚠️ 当前 versionCode 为 `5`，可由 `1.0.0 (1)` 至 `1.0.3 (4)` 直接覆盖升级；若设备曾安装过 versionCode 更高的早期测试包，覆盖安装会提示 `INSTALL_FAILED_VERSION_DOWNGRADE`，请先卸载旧版。
->
-> 首次打开需在系统弹窗中授予「所有文件访问权限」；否则可以进入界面但读不到目录内容。
+前往 [Releases](https://github.com/lhj3432/FilesManager/releases/latest) 下载最新版 APK。
 
 ---
 
