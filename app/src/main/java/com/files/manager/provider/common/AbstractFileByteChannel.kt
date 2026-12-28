@@ -6,9 +6,9 @@
 package com.files.manager.provider.common
 
 import java8.nio.channels.SeekableByteChannel
-import kotlinx.coroutines.DelicateCoroutinesApi
+import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.GlobalScope
+import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.async
 import kotlinx.coroutines.runInterruptible
 import kotlinx.coroutines.withTimeout
@@ -22,6 +22,9 @@ import java.nio.channels.NonReadableChannelException
 import java.util.concurrent.CancellationException
 import java.util.concurrent.ExecutionException
 import java.util.concurrent.Future
+
+/** Scope for asynchronous reads; each call returns a [Future] that is canceled individually. */
+private val readScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
 
 abstract class AbstractFileByteChannel(
     private val isAppend: Boolean,
@@ -59,8 +62,7 @@ abstract class AbstractFileByteChannel(
         size: Int,
         timeoutMillis: Long
     ): Future<ByteBuffer> =
-        @OptIn(DelicateCoroutinesApi::class)
-        GlobalScope.async(Dispatchers.IO) {
+        readScope.async {
             withTimeout(timeoutMillis) {
                 runInterruptible {
                     onRead(position, size)

@@ -7,6 +7,7 @@ package com.files.manager.viewer.text
 
 import android.content.Intent
 import android.os.Bundle
+import android.text.format.Formatter
 import android.view.LayoutInflater
 import android.view.Menu
 import android.view.MenuInflater
@@ -17,9 +18,12 @@ import android.view.ViewGroup
 import androidx.activity.OnBackPressedCallback
 import androidx.appcompat.app.AppCompatActivity
 import androidx.core.view.children
+import androidx.core.view.isVisible
 import androidx.core.widget.doAfterTextChanged
 import androidx.fragment.app.Fragment
+import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.lifecycleScope
+import androidx.lifecycle.repeatOnLifecycle
 import java8.nio.file.Path
 import kotlinx.coroutines.launch
 import kotlinx.parcelize.Parcelize
@@ -54,28 +58,34 @@ class TextEditorFragment : Fragment(), ConfirmReloadDialogFragment.Listener,
 
     private var isSettingText = false
 
+    private var isLargeFileWarningShown = false
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
 
         setHasOptionsMenu(true)
 
-        lifecycleScope.launchWhenStarted {
-            onBackPressedCallback = object : OnBackPressedCallback(false) {
-                override fun handleOnBackPressed() {
-                    ConfirmCloseDialogFragment.show(this@TextEditorFragment)
-                }
+        onBackPressedCallback = object : OnBackPressedCallback(false) {
+            override fun handleOnBackPressed() {
+                ConfirmCloseDialogFragment.show(this@TextEditorFragment)
             }
-            launch {
-                viewModel.isTextChanged.collect {
-                    onBackPressedCallback.isEnabled = viewModel.isTextChanged.value
-                }
-            }
-            addOnBackPressedCallback(onBackPressedCallback)
+        }
+        addOnBackPressedCallback(onBackPressedCallback)
 
-            launch { viewModel.encoding.collect { onEncodingChanged(it) } }
-            launch { viewModel.textState.collect { onTextStateChanged(it) } }
-            launch { viewModel.isTextChanged.collect { onIsTextChangedChanged(it) } }
-            launch { viewModel.writeFileState.collect { onWriteFileStateChanged(it) } }
+        lifecycleScope.launch {
+            lifecycle.repeatOnLifecycle(Lifecycle.State.STARTED) {
+                launch {
+                    viewModel.isTextChanged.collect {
+                        onBackPressedCallback.isEnabled = viewModel.isTextChanged.value
+                    }
+                }
+                launch { viewModel.encoding.collect { onEncodingChanged(it) } }
+                launch { viewModel.textState.collect { onTextStateChanged(it) } }
+                launch { viewModel.mode.collect { onModeChanged(it) } }
+                launch { viewModel.pageState.collect { onPageStateChanged(it) } }
+                launch { viewModel.isTextChanged.collect { onIsTextChangedChanged(it) } }
+                launch { viewModel.writeFileState.collect { onWriteFileStateChanged(it) } }
+            }
         }
     }
 
@@ -100,10 +110,10 @@ class TextEditorFragment : Fragment(), ConfirmReloadDialogFragment.Listener,
         this.argsFile = argsFile
 
         val activity = requireActivity() as AppCompatActivity
-        activity.lifecycleScope.launchWhenCreated {
-            activity.setSupportActionBar(binding.toolbar)
-            activity.supportActionBar!!.setDisplayHomeAsUpEnabled(true)
-        }
+        // The fragment view is created after the activity, so the action bar can be set up
+        // directly instead of deferring to a deprecated launchWhenCreated coroutine.
+        activity.setSupportActionBar(binding.toolbar)
+        activity.supportActionBar!!.setDisplayHomeAsUpEnabled(true)
 
         // TODO: Move reload-prevent here so that we can also handle save-as, etc. Or maybe just get
         //  rid of the mPathLiveData in TextEditorViewModel.
@@ -125,13 +135,22 @@ class TextEditorFragment : Fragment(), ConfirmReloadDialogFragment.Listener,
             viewModel.isTextChanged.value = true
         }
 
+        binding.pageFirst.setOnClickListener { viewModel.firstPage() }
+        binding.pagePrevious.setOnClickListener { viewModel.previousPage() }
+        binding.pageNext.setOnClickListener { viewModel.nextPage() }
+        binding.pageLast.setOnClickListener { viewModel.lastPage() }
+
         // TODO: Request storage permission if not granted.
     }
 
     override fun onSaveInstanceState(outState: Bundle) {
         super.onSaveInstanceState(outState)
 
-        viewModel.setEditTextSavedState(binding.textEdit.onSaveInstanceState())
+        if (viewModel.mode.value == TextEditorViewModel.Mode.Editable) {
+            viewModel.setEditTextSavedState(binding.textEdit.onSaveInstanceState())
+        } else {
+            viewModel.removeEditTextSavedState()
+        }
     }
 
     override fun onCreateOptionsMenu(menu: Menu, inflater: MenuInflater) {
@@ -194,11 +213,17 @@ class TextEditorFragment : Fragment(), ConfirmReloadDialogFragment.Listener,
         updateTitle()
         when (state) {
             is DataState.Loading -> {
+                if (viewModel.mode.value == TextEditorViewModel.Mode.Paged) {
+                    return
+                }
                 binding.progress.fadeInUnsafe()
                 binding.errorText.fadeOutUnsafe()
                 binding.textEdit.fadeOutUnsafe()
             }
             is DataState.Success -> {
+                if (viewModel.mode.value == TextEditorViewModel.Mode.Paged) {
+                    return
+                }
                 binding.progress.fadeOutUnsafe()
                 binding.errorText.fadeOutUnsafe()
                 binding.textEdit.fadeInUnsafe()
@@ -214,6 +239,85 @@ class TextEditorFragment : Fragment(), ConfirmReloadDialogFragment.Listener,
                 binding.textEdit.fadeOutUnsafe()
             }
         }
+    }
+
+    private fun onModeChanged(mode: TextEditorViewModel.Mode) {
+        if (!this::binding.isInitialized) {
+            return
+        }
+        when (mode) {
+            TextEditorViewModel.Mode.Loading -> {
+                binding.pageBar.isVisible = false
+                binding.largeText.isVisible = false
+            }
+            TextEditorViewModel.Mode.Editable -> {
+                binding.pageBar.isVisible = false
+                binding.largeText.isVisible = false
+                val size = viewModel.size.value
+                if (!isLargeFileWarningShown && size > TextEditorViewModel.LARGE_FILE_WARNING_SIZE) {
+                    isLargeFileWarningShown = true
+                    showToast(
+                        getString(
+                            R.string.text_editor_large_file_warning_format,
+                            Formatter.formatFileSize(requireContext(), size)
+                        )
+                    )
+                }
+            }
+            TextEditorViewModel.Mode.Paged -> {
+                binding.pageBar.isVisible = true
+                binding.textEdit.isVisible = false
+                val size = viewModel.size.value
+                if (!isLargeFileWarningShown) {
+                    isLargeFileWarningShown = true
+                    showToast(
+                        getString(
+                            R.string.text_editor_large_file_read_only_format,
+                            Formatter.formatFileSize(requireContext(), size)
+                        )
+                    )
+                }
+            }
+        }
+        updateSaveMenuItem()
+    }
+
+    private fun onPageStateChanged(state: DataState<TextEditorViewModel.Page>) {
+        if (!this::binding.isInitialized) {
+            return
+        }
+        when (state) {
+            is DataState.Loading -> {
+                binding.progress.fadeInUnsafe()
+                binding.errorText.fadeOutUnsafe()
+                binding.largeText.fadeOutUnsafe()
+            }
+            is DataState.Success -> {
+                binding.progress.fadeOutUnsafe()
+                binding.errorText.fadeOutUnsafe()
+                binding.largeText.fadeInUnsafe()
+                binding.largeText.text = state.data.text
+                binding.scrollView.scrollTo(0, 0)
+                updatePageBar(state.data)
+            }
+            is DataState.Error -> {
+                state.throwable.printStackTrace()
+                binding.progress.fadeOutUnsafe()
+                binding.errorText.fadeInUnsafe()
+                binding.errorText.text = state.throwable.toString()
+                binding.largeText.fadeOutUnsafe()
+            }
+        }
+    }
+
+    private fun updatePageBar(page: TextEditorViewModel.Page) {
+        binding.pageIndicator.text = getString(
+            R.string.text_editor_page_format, page.pageNumber, page.percent
+        )
+        binding.pageFirst.isEnabled = !page.isFirst
+        binding.pagePrevious.isEnabled = !page.isFirst
+        binding.pageNext.isEnabled = !page.isLast
+        binding.pageLast.isEnabled = !page.isLast
     }
 
     private fun setText(text: String?) {
@@ -258,6 +362,9 @@ class TextEditorFragment : Fragment(), ConfirmReloadDialogFragment.Listener,
     }
 
     private fun save() {
+        if (viewModel.mode.value != TextEditorViewModel.Mode.Editable) {
+            return
+        }
         val text = binding.textEdit.text.toString()
         viewModel.writeFile(argsFile, text, requireContext())
     }
@@ -279,7 +386,9 @@ class TextEditorFragment : Fragment(), ConfirmReloadDialogFragment.Listener,
         if (!this::menuBinding.isInitialized) {
             return
         }
-        menuBinding.saveItem.isEnabled = viewModel.writeFileState.value.isReady
+        // Saving is only meaningful in the editable mode; paged files are opened read-only.
+        menuBinding.saveItem.isEnabled = viewModel.writeFileState.value.isReady &&
+            viewModel.mode.value == TextEditorViewModel.Mode.Editable
     }
 
     @Parcelize

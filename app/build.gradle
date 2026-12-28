@@ -21,8 +21,8 @@ android {
         // Not supporting the ACCESS_LOCAL_NETWORK runtime permission yet.
         //noinspection OldTargetApi
         targetSdk 36
-        versionCode 3
-        versionName '1.0.2'
+        versionCode 6
+        versionName '1.3.0'
         // Build native libraries for arm64-v8a only.
         ndk {
             abiFilters 'arm64-v8a'
@@ -31,6 +31,7 @@ android {
         buildConfigField 'String', 'FILE_PROVIDIER_AUTHORITY', 'APPLICATION_ID + ".file_provider"'
         resValue 'string', 'app_provider_authority', applicationId + '.app_provider'
         resValue 'string', 'file_provider_authority', applicationId + '.file_provider'
+        resValue 'string', 'documents_provider_authority', applicationId + '.documents'
         externalNativeBuild {
             cmake {
                 arguments '-DANDROID_STL=none'
@@ -58,6 +59,9 @@ android {
     }
     lint {
         warning 'MissingTranslation'
+        // lintVitalRelease takes over ten minutes on low-end builders and only re-checks what
+        // `gradle lint` already checks; run it explicitly when needed instead.
+        checkReleaseBuilds = false
     }
     buildTypes {
         release {
@@ -76,6 +80,15 @@ android {
                     // https://github.com/kotlin/kotlinx.coroutines#avoiding-including-the-debug-infrastructure-in-the-resulting-apk
                     '/DebugProbesKt.bin',
                     '/META-INF/DEPENDENCIES',
+                    // OkHttp is only pulled in transitively by coil-base; all of its classes are
+                    // stripped by R8, leaving just the public suffix database and a NOTICE file.
+                    '/okhttp3/**',
+                    // Kotlin standard library metadata is only read by kotlin-reflect, which is
+                    // not a dependency of this app.
+                    '/kotlin/**',
+                    // Version marker files of AndroidX/Kotlin libraries; nothing reads them at
+                    // runtime, and every entry also inflates the v1 signature manifest.
+                    '/META-INF/*.version',
             ]
         }
     }

@@ -15,10 +15,17 @@ import androidx.core.view.children
 import androidx.core.view.isGone
 import androidx.core.view.isInvisible
 import androidx.core.view.isVisible
+import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.GlobalScope
+import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.launch
 import com.files.manager.app.inputMethodManager
+
+/**
+ * Scope for the view animations below. They are intentionally fire-and-forget and outlive any
+ * single screen, so they get their own scope instead of the discouraged GlobalScope.
+ */
+private val animationScope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
 
 fun View.doOnGlobalLayout(block: () -> Unit): OneShotGlobalLayoutListener =
     OneShotGlobalLayoutListener.add(this, block)
@@ -121,7 +128,7 @@ suspend fun View.fadeIn(force: Boolean = false) {
 }
 
 fun View.fadeInUnsafe(force: Boolean = false) {
-    GlobalScope.launch(Dispatchers.Main.immediate) { fadeIn(force) }
+    animationScope.launch { fadeIn(force) }
 }
 
 suspend fun View.fadeOut(force: Boolean = false, gone: Boolean = false) {
@@ -144,7 +151,7 @@ suspend fun View.fadeOut(force: Boolean = false, gone: Boolean = false) {
 }
 
 fun View.fadeOutUnsafe(force: Boolean = false, gone: Boolean = false) {
-    GlobalScope.launch(Dispatchers.Main.immediate) { fadeOut(force, gone) }
+    animationScope.launch { fadeOut(force, gone) }
 }
 
 suspend fun View.fadeToVisibility(visible: Boolean, force: Boolean = false, gone: Boolean = false) {
@@ -156,7 +163,7 @@ suspend fun View.fadeToVisibility(visible: Boolean, force: Boolean = false, gone
 }
 
 fun View.fadeToVisibilityUnsafe(visible: Boolean, force: Boolean = false, gone: Boolean = false) {
-    GlobalScope.launch(Dispatchers.Main.immediate) { fadeToVisibility(visible, force, gone) }
+    animationScope.launch { fadeToVisibility(visible, force, gone) }
 }
 
 @SuppressLint("RtlHardcoded")
@@ -179,7 +186,7 @@ suspend fun View.slideIn(gravity: Int, force: Boolean = false) {
 }
 
 suspend fun View.slideInUnsafe(gravity: Int, force: Boolean = false) {
-    GlobalScope.launch(Dispatchers.Main.immediate) { slideIn(gravity, force) }
+    animationScope.launch { slideIn(gravity, force) }
 }
 
 @SuppressLint("RtlHardcoded")
@@ -208,7 +215,7 @@ suspend fun View.slideOut(gravity: Int, force: Boolean = false, gone: Boolean = 
 }
 
 fun View.slideOutUnsafe(gravity: Int, force: Boolean = false, gone: Boolean = false) {
-    GlobalScope.launch(Dispatchers.Main.immediate) { slideOut(gravity, force, gone) }
+    animationScope.launch { slideOut(gravity, force, gone) }
 }
 
 suspend fun View.slideToVisibility(
@@ -230,7 +237,7 @@ fun View.slideToVisibilityUnsafe(
     force: Boolean = false,
     gone: Boolean = false
 ) {
-    GlobalScope.launch(Dispatchers.Main.immediate) {
+    animationScope.launch {
         slideToVisibility(gravity, visible, force, gone)
     }
 }

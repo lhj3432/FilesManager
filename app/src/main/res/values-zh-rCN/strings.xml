@@ -448,6 +448,14 @@
     <string name="text_editor_reload_message">您确定要重新加载吗？对此文档未保存的变更将丢失。</string>
     <string name="text_editor_encoding">编码</string>
     <string name="text_editor_close_message">您确定要舍弃对此文档未保存的变更吗？</string>
+    <string name="text_editor_page_first">首页</string>
+    <string name="text_editor_page_previous">上一页</string>
+    <string name="text_editor_page_next">下一页</string>
+    <string name="text_editor_page_last">末页</string>
+    <string name="text_editor_page_format">第 %1$d 页 · %2$d%%</string>
+    <string name="text_editor_large_file_warning_format">文件较大（%1$s），加载与编辑可能较慢</string>
+    <string name="text_editor_large_file_read_only_format">文件过大，已以只读分页模式打开（%1$s）</string>
+    <string name="documents_root_primary_title">内部存储</string>
 
 
     <string name="settings_title">设置</string>
@@ -475,7 +483,6 @@
     <string name="settings_behavior_title">行为</string>
     <string name="settings_default_directory_title">默认文件夹</string>
     <string name="settings_standard_directories_title">标准文件夹</string>
-    <string name="settings_standard_directories_summary_empty">未启用标准文件夹</string>
     <string name="settings_bookmark_directory_screenshots">屏幕截图</string>
     <string name="settings_bookmark_directories_title">书签文件夹</string>
     <string name="settings_bookmark_directories_summary_empty">无书签文件夹</string>

@@ -10,16 +10,12 @@
     xmlns:tools="http://schemas.android.com/tools">
 
     <uses-feature android:name="android.hardware.touchscreen" android:required="false" />
-    <uses-feature android:name="android.hardware.wifi" android:required="false" />
     <uses-feature android:name="android.software.leanback" android:required="false" />
 
-    <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
-    <uses-permission android:name="android.permission.ACCESS_WIFI_STATE" />
     <uses-permission
         android:name="android.permission.FOREGROUND_SERVICE"
         tools:ignore="ForegroundServicesPolicy" />
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_SPECIAL_USE" />
-    <uses-permission android:name="android.permission.INTERNET" />
     <uses-permission
         android:name="android.permission.MANAGE_EXTERNAL_STORAGE"
         tools:ignore="AllFilesAccessPolicy,ScopedStorage" />
@@ -128,13 +124,11 @@
                 <category android:name="android.intent.category.OPENABLE" />
                 <data android:mimeType="*/*" />
             </intent-filter>
-            <!--
-              ~ Unusable until we implement DocumentsProvider.
+            <!-- Lets the system launch this app as a folder picker for other apps. -->
             <intent-filter>
                 <action android:name="android.intent.action.OPEN_DOCUMENT_TREE" />
                 <category android:name="android.intent.category.DEFAULT" />
             </intent-filter>
-            -->
             <intent-filter>
                 <action android:name="com.files.manager.intent.action.VIEW_DOWNLOADS" />
                 <category android:name="android.intent.category.DEFAULT" />
@@ -325,7 +319,7 @@
             android:foregroundServiceType="specialUse">
             <property
                 android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE"
-                android:value="This is a generic file manager app supporting both local and network storages, and background file operations with large files or a large amount of files, potentially over a slow network connection, can easily exceed the six-hour limit of dataSync, so that this service has to use specialUse to maintain the user expected behavior of completing the requested file operations in all cases." />
+                android:value="This is a local file manager app. Copying, moving, extracting and compressing large files or a large amount of files on local storage can easily exceed the six-hour limit of dataSync, so that this service has to use specialUse to maintain the user expected behavior of completing the requested file operations in all cases." />
         </service>
 
         <service
@@ -347,6 +341,22 @@
             android:authorities="@string/file_provider_authority"
             android:exported="false"
             android:grantUriPermissions="true" />
+
+        <!--
+          ~ Exposes the local storages to the system document picker, so that this app can be used
+          ~ as a folder / file picker by other apps. MANAGE_DOCUMENTS is a signature permission held
+          ~ by the system and DocumentsUI; other apps get access through the URI grants.
+          -->
+        <provider
+            android:name="com.files.manager.documents.LocalDocumentsProvider"
+            android:authorities="@string/documents_provider_authority"
+            android:exported="true"
+            android:grantUriPermissions="true"
+            android:permission="android.permission.MANAGE_DOCUMENTS">
+            <intent-filter>
+                <action android:name="android.content.action.DOCUMENTS_PROVIDER" />
+            </intent-filter>
+        </provider>
 
         <provider
             android:name="rikka.shizuku.ShizukuProvider"

@@ -448,6 +448,14 @@
     <string name="text_editor_reload_message">您確定要重新載入嗎？對此文件未儲存的變更將丟失。</string>
     <string name="text_editor_encoding">編碼</string>
     <string name="text_editor_close_message">您確定要捨棄對此文件未儲存的變更嗎？</string>
+    <string name="text_editor_page_first">首頁</string>
+    <string name="text_editor_page_previous">上一頁</string>
+    <string name="text_editor_page_next">下一頁</string>
+    <string name="text_editor_page_last">末頁</string>
+    <string name="text_editor_page_format">第 %1$d 頁 · %2$d%%</string>
+    <string name="text_editor_large_file_warning_format">檔案較大（%1$s），載入與編輯可能較慢</string>
+    <string name="text_editor_large_file_read_only_format">檔案過大，已以唯讀分頁模式開啟（%1$s）</string>
+    <string name="documents_root_primary_title">內部儲存空間</string>
 
 
     <string name="settings_title">設定</string>
@@ -475,7 +483,6 @@
     <string name="settings_behavior_title">行為</string>
     <string name="settings_default_directory_title">預設資料夾</string>
     <string name="settings_standard_directories_title">標準資料夾</string>
-    <string name="settings_standard_directories_summary_empty">未啟用標準資料夾</string>
     <string name="settings_bookmark_directory_screenshots">螢幕擷取畫面</string>
     <string name="settings_bookmark_directories_title">書籤資料夾</string>
     <string name="settings_bookmark_directories_summary_empty">無書籤資料夾</string>

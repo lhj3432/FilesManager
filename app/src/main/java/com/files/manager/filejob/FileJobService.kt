@@ -16,14 +16,14 @@ import com.files.manager.provider.common.PosixFileModeBit
 import com.files.manager.provider.common.PosixGroup
 import com.files.manager.provider.common.PosixUser
 import com.files.manager.util.ForegroundNotificationManager
-import com.files.manager.util.WakeWifiLock
+import com.files.manager.util.WakeLock
 import com.files.manager.util.removeFirst
 import java.util.concurrent.Executors
 import java.util.concurrent.Future
 import com.files.manager.compat.removeFirstCompat
 
 class FileJobService : Service() {
-    private lateinit var wakeWifiLock: WakeWifiLock
+    private lateinit var wakeLock: WakeLock
 
     internal lateinit var notificationManager: ForegroundNotificationManager
         private set
@@ -35,7 +35,7 @@ class FileJobService : Service() {
     override fun onCreate() {
         super.onCreate()
 
-        wakeWifiLock = WakeWifiLock(FileJobService::class.java.simpleName)
+        wakeLock = WakeLock(FileJobService::class.java.simpleName)
         notificationManager = ForegroundNotificationManager(this)
         instance = this
 
@@ -58,18 +58,18 @@ class FileJobService : Service() {
                 job.runOn(this)
                 synchronized(runningJobs) {
                     runningJobs.remove(job)
-                    updateWakeWifiLockLocked()
+                    updateWakeLockLocked()
                 }
             }
             runningJobs[job] = future
-            updateWakeWifiLockLocked()
+            updateWakeLockLocked()
         }
     }
 
     private fun cancelJob(id: Int) {
         synchronized(runningJobs) {
             runningJobs.removeFirst { it.key.id == id }?.value?.cancel(true)
-            updateWakeWifiLockLocked()
+            updateWakeLockLocked()
         }
     }
 
@@ -82,14 +82,14 @@ class FileJobService : Service() {
             while (runningJobs.isNotEmpty()) {
                 runningJobs.removeFirst().value.cancel(true)
             }
-            updateWakeWifiLockLocked()
+            updateWakeLockLocked()
         }
     }
 
     // Synchronize on runningJobs to avoid the potential race condition that the lock is
     // acquired after all jobs are finished in a very short time.
-    private fun updateWakeWifiLockLocked() {
-        wakeWifiLock.isAcquired = jobCount > 0
+    private fun updateWakeLockLocked() {
+        wakeLock.isAcquired = jobCount > 0
     }
 
     companion object {

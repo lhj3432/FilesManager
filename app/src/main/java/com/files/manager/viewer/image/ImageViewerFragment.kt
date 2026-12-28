@@ -76,17 +76,18 @@ class ImageViewerFragment : Fragment(), ConfirmDeleteDialogFragment.Listener {
 
     private val editImageLauncher =
         registerForActivityResult(ActivityResultContracts.StartActivityForResult()) { result ->
-            val originalPath = editOriginalPath ?: return@registerForActivityResult
-            val sourceFile = editSourceFile
-            val resultFile = editResultFile ?: return@registerForActivityResult
+            val originalPath = editOriginalPath
+            val resultFile = editResultFile
             editOriginalPath = null
             editSourceFile = null
             editResultFile = null
-            if (result.resultCode != Activity.RESULT_OK || !resultFile.isFile
+            if (originalPath == null || resultFile == null
+                || result.resultCode != Activity.RESULT_OK || !resultFile.isFile
                 || resultFile.length() == 0L
             ) {
-                sourceFile?.delete()
-                resultFile.delete()
+                // Canceled, failed, or the session state was lost (e.g. the viewer was recreated
+                // while the editor was open): drop all scratch files right away.
+                cleanUpImageEditTempFiles()
                 return@registerForActivityResult
             }
             viewLifecycleOwner.lifecycleScope.launch {
@@ -116,11 +117,24 @@ class ImageViewerFragment : Fragment(), ConfirmDeleteDialogFragment.Listener {
                     }
                     showToast(e.toString())
                 } finally {
-                    sourceFile?.delete()
-                    resultFile.delete()
+                    // Only the saved copy in the original directory survives; every scratch file
+                    // is removed as soon as the editor is closed.
+                    cleanUpImageEditTempFiles()
                 }
             }
         }
+
+    /**
+     * Deletes every temporary file the image editor produced. The sweep also covers files left by
+     * a session whose state was lost (rotation or process recreation), so nothing is kept around
+     * once the editor is closed.
+     */
+    private fun cleanUpImageEditTempFiles() {
+        editSourceFile = null
+        editResultFile = null
+        val cacheDir = context?.applicationContext?.cacheDir ?: return
+        ImageEditTempFiles.cleanUp(cacheDir)
+    }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -200,6 +214,20 @@ class ImageViewerFragment : Fragment(), ConfirmDeleteDialogFragment.Listener {
         super.onSaveInstanceState(outState)
 
         outState.putState(State(paths))
+    }
+
+    override fun onDestroy() {
+        super.onDestroy()
+
+        val activity = activity
+        if (activity != null && activity.isChangingConfigurations) {
+            // The fragment is only being recreated (rotation): the editor may still be open and
+            // needs its scratch files, so keep them.
+            return
+        }
+        // The viewer is going away for good: release everything the image editor produced.
+        editOriginalPath = null
+        cleanUpImageEditTempFiles()
     }
 
     override fun onCreateOptionsMenu(menu: Menu, inflater: MenuInflater) {

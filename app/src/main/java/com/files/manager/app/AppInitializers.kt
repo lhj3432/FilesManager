@@ -17,9 +17,10 @@ import com.files.manager.storage.StorageVolumeListLiveData
 import com.files.manager.theme.custom.CustomThemeHelper
 import com.files.manager.theme.night.NightModeHelper
 import com.files.manager.viewer.image.ImageEditTempFiles
+import java.io.File
 
 val appInitializers = listOf(
-    ::cleanupImageEditTempFiles,
+    ::cleanupTempCaches,
     ::disableHiddenApiChecks,
     ::initializeWebViewDebugging,
     ::initializeCoil,
@@ -30,8 +31,17 @@ val appInitializers = listOf(
     ::createNotificationChannels
 )
 
-private fun cleanupImageEditTempFiles() {
-    ImageEditTempFiles.cleanUp(application.cacheDir)
+private fun cleanupTempCaches() {
+    // Listing and deleting files in the cache directory used to happen synchronously in
+    // Application.onCreate(); move it off the main thread so cold start stays short.
+    Thread({
+        ImageEditTempFiles.cleanUp(application.cacheDir)
+        // Copies handed over to other apps by "Open with" are scratch data that is recreated on
+        // demand, so anything a previous run left behind goes away here.
+        listOfNotNull(application.cacheDir, application.externalCacheDir).forEach { cacheDir ->
+            File(cacheDir, "open_cache").deleteRecursively()
+        }
+    }, "TempCacheCleanup").start()
 }
 
 private fun disableHiddenApiChecks() {

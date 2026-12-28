@@ -5,17 +5,19 @@
 
 package com.files.manager.util
 
-import android.net.wifi.WifiManager
 import android.os.PowerManager
 import com.files.manager.app.powerManager
-import com.files.manager.app.wifiManager
 
-class WakeWifiLock(tag: String) {
+/**
+ * Keeps the CPU awake while background file jobs are running.
+ *
+ * This used to also hold a Wi-Fi lock, which only made sense for network storages; this app only
+ * operates on local storage, so the Wi-Fi lock (and the ACCESS_WIFI_STATE permission it needed)
+ * is gone.
+ */
+class WakeLock(tag: String) {
     private val wakeLock = powerManager.newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, tag)
         .apply { setReferenceCounted(false) }
-    private val wifiLock =
-        wifiManager.createWifiLock(WifiManager.WIFI_MODE_FULL_HIGH_PERF, tag)
-            .apply { setReferenceCounted(false) }
 
     var isAcquired: Boolean = false
         set(value) {
@@ -24,9 +26,7 @@ class WakeWifiLock(tag: String) {
             }
             if (value) {
                 wakeLock.acquire()
-                wifiLock.acquire()
             } else {
-                wifiLock.release()
                 wakeLock.release()
             }
             field = value

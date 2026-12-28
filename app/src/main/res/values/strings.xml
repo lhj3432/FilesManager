@@ -585,6 +585,14 @@
     <string name="text_editor_reload_message">Are you sure you want to reload? Unsaved changes to this document will be lost.</string>
     <string name="text_editor_encoding">Encoding</string>
     <string name="text_editor_close_message">Are you sure you want to discard unsaved changes to this document?</string>
+    <string name="text_editor_page_first">First</string>
+    <string name="text_editor_page_previous">Prev</string>
+    <string name="text_editor_page_next">Next</string>
+    <string name="text_editor_page_last">Last</string>
+    <string name="text_editor_page_format">Page %1$d · %2$d%%</string>
+    <string name="text_editor_large_file_warning_format">Large file (%1$s); loading and editing may be slow</string>
+    <string name="text_editor_large_file_read_only_format">File is too large to edit and has been opened in read-only paged mode (%1$s)</string>
+    <string name="documents_root_primary_title">Internal storage</string>
 
 
     <string name="settings_title">Settings</string>
@@ -614,7 +622,6 @@
     <string name="settings_storages_title" translatable="false">@string/storage_list_title</string>
     <string name="settings_storages_summary_empty" translatable="false">@string/storage_list_empty</string>
     <string name="settings_standard_directories_title">Standard folders</string>
-    <string name="settings_standard_directories_summary_empty">No standard folders enabled</string>
     <string name="settings_standard_directory_list_title" translatable="false">@string/settings_standard_directories_title</string>
     <string name="settings_bookmark_directory_screenshots">Screenshots</string>
     <string name="settings_bookmark_directories_title">Bookmark folders</string>

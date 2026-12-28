@@ -64,6 +64,7 @@ import com.files.manager.databinding.FileListFragmentBottomBarIncludeBinding
 import com.files.manager.databinding.FileListFragmentContentIncludeBinding
 import com.files.manager.databinding.FileListFragmentIncludeBinding
 import com.files.manager.databinding.FileListFragmentSpeedDialIncludeBinding
+import com.files.manager.documents.treeUriOrNull
 import com.files.manager.file.FileItem
 import com.files.manager.file.MimeType
 import com.files.manager.file.asMimeTypeOrNull
@@ -803,7 +804,14 @@ class FileListFragment : Fragment(), BreadcrumbLayout.Listener, FileListAdapter.
             val pickOptions = viewModel.pickOptions!!
             if (paths.size == 1) {
                 val path = paths.single()
-                data = path.fileProviderUri
+                // When acting as the system folder picker, hand out a document tree URI of our
+                // documents provider (with a persistable grant) instead of a plain file URI, so
+                // that the calling app can keep using the picked directory.
+                data = if (pickOptions.mode == PickOptions.Mode.OPEN_DIRECTORY) {
+                    path.treeUriOrNull(requireContext()) ?: path.fileProviderUri
+                } else {
+                    path.fileProviderUri
+                }
                 extraPath = path
             } else {
                 val mimeTypes = pickOptions.mimeTypes.map { it.value }

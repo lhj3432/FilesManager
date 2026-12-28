@@ -16,9 +16,9 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
-import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withContext
 import com.files.manager.R
+import com.files.manager.app.mainExecutor
 import com.files.manager.file.FileItem
 import com.files.manager.file.asFileSize
 import com.files.manager.file.fileSize
@@ -111,16 +111,14 @@ class FilePropertiesBasicTabFragment : FilePropertiesTabFragment() {
         listener: (Pair<Int, Long>) -> Unit
     ) {
         withContext(Dispatchers.IO) {
+            val job = coroutineContext[Job]
             var count = 0
             var size = 0L
             fun notifyListener() {
-                // kotlinc: Suspension functions can be called only within coroutine body
-                //withContext(Dispatchers.Main.immediate) {
-                // We need to keep our job alive to know if it has been canceled before notifying
-                // our listener on main thread.
-                //mainExecutor.execute {
-                runBlocking(Dispatchers.Main.immediate) {
-                    if (this@withContext.isActive) {
+                // Hand the update to the main thread instead of blocking this one, and skip it
+                // when the job has already been canceled.
+                mainExecutor.execute {
+                    if (job?.isActive == true) {
                         listener(count to size)
                     }
                 }
