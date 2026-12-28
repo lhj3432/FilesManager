@@ -70,23 +70,6 @@ class TextEditorFragment : Fragment(), ConfirmReloadDialogFragment.Listener,
                 ConfirmCloseDialogFragment.show(this@TextEditorFragment)
             }
         }
-        addOnBackPressedCallback(onBackPressedCallback)
-
-        lifecycleScope.launch {
-            lifecycle.repeatOnLifecycle(Lifecycle.State.STARTED) {
-                launch {
-                    viewModel.isTextChanged.collect {
-                        onBackPressedCallback.isEnabled = viewModel.isTextChanged.value
-                    }
-                }
-                launch { viewModel.encoding.collect { onEncodingChanged(it) } }
-                launch { viewModel.textState.collect { onTextStateChanged(it) } }
-                launch { viewModel.mode.collect { onModeChanged(it) } }
-                launch { viewModel.pageState.collect { onPageStateChanged(it) } }
-                launch { viewModel.isTextChanged.collect { onIsTextChangedChanged(it) } }
-                launch { viewModel.writeFileState.collect { onWriteFileStateChanged(it) } }
-            }
-        }
     }
 
     override fun onCreateView(
@@ -139,6 +122,25 @@ class TextEditorFragment : Fragment(), ConfirmReloadDialogFragment.Listener,
         binding.pagePrevious.setOnClickListener { viewModel.previousPage() }
         binding.pageNext.setOnClickListener { viewModel.nextPage() }
         binding.pageLast.setOnClickListener { viewModel.lastPage() }
+
+        // The back pressed callback and the state collectors are bound to the view lifecycle owner,
+        // which only exists once the view has been created; registering them any earlier throws.
+        addOnBackPressedCallback(onBackPressedCallback)
+        viewLifecycleOwner.lifecycleScope.launch {
+            viewLifecycleOwner.lifecycle.repeatOnLifecycle(Lifecycle.State.STARTED) {
+                launch {
+                    viewModel.isTextChanged.collect {
+                        onBackPressedCallback.isEnabled = viewModel.isTextChanged.value
+                    }
+                }
+                launch { viewModel.encoding.collect { onEncodingChanged(it) } }
+                launch { viewModel.textState.collect { onTextStateChanged(it) } }
+                launch { viewModel.mode.collect { onModeChanged(it) } }
+                launch { viewModel.pageState.collect { onPageStateChanged(it) } }
+                launch { viewModel.isTextChanged.collect { onIsTextChangedChanged(it) } }
+                launch { viewModel.writeFileState.collect { onWriteFileStateChanged(it) } }
+            }
+        }
 
         // TODO: Request storage permission if not granted.
     }
@@ -288,11 +290,17 @@ class TextEditorFragment : Fragment(), ConfirmReloadDialogFragment.Listener,
         }
         when (state) {
             is DataState.Loading -> {
+                if (viewModel.mode.value != TextEditorViewModel.Mode.Paged) {
+                    return
+                }
                 binding.progress.fadeInUnsafe()
                 binding.errorText.fadeOutUnsafe()
                 binding.largeText.fadeOutUnsafe()
             }
             is DataState.Success -> {
+                if (viewModel.mode.value != TextEditorViewModel.Mode.Paged) {
+                    return
+                }
                 binding.progress.fadeOutUnsafe()
                 binding.errorText.fadeOutUnsafe()
                 binding.largeText.fadeInUnsafe()

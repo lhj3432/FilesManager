@@ -101,3 +101,4 @@ cp signing.properties.example signing.properties
 - 上游：https://github.com/zhanghai/MaterialFiles
 - 图片编辑参考：https://github.com/minetsh/Imaging
 - 本仓库：https://github.com/lhj3432/FilesManager
+- 修复打开文本文件即闪退（1.3.1）：上一版把返回键回调与状态收集的注册提前到了 `onCreate`，此时 Fragment 的视图尚未创建，`viewLifecycleOwner` 会抛 `IllegalStateException` 导致应用直接崩溃；现改为在 `onViewCreated` 中注册，并把状态收集挂到视图生命周期作用域上，随视图销毁自动取消（旋转、返回均不再重复订阅）；同时避免只读分页视图在普通文件上残留加载指示。
